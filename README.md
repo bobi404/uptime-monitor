@@ -29,7 +29,7 @@ environment variable, log JSON ke stdout, berhenti rapi saat SIGTERM, dan ada `/
 Pengunjung / Admin ──> App (FastAPI) ──> PostgreSQL
                              ▲                ▲
 Worker ──── cek target ──────┘  simpan hasil ──┘
-Prometheus (di luar PRD) ──scrape──> App /metrics
+Prometheus ──scrape──> App /metrics
 ```
 
 App dan worker memakai kode yang sama dengan entrypoint berbeda. Semua state ada di database;
