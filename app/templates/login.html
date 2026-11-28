@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block title %}Masuk — {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="login">
+  <form class="card" method="post" action="/login">
+    <h1>Masuk sebagai admin</h1>
+    {%- if error %}<p class="notice notice--error" role="alert">{{ error }}</p>{% endif -%}
+    <div class="field">
+      <label for="username">Username</label>
+      <input id="username" name="username" type="text" autocomplete="username" required autofocus>
+    </div>
+    <div class="field">
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required>
+    </div>
+    <button class="btn btn--primary" type="submit">Masuk</button>
+  </form>
+</div>
+{% endblock %}

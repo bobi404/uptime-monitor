@@ -1,0 +1,101 @@
+{#- Grafik 24 jam: pita bagian-atas = bagian cek yang berhasil per 10 menit, batang
+    bagian-bawah = waktu respons rata-rata. Koordinatnya piksel tetap (tanpa viewBox)
+    supaya teks tidak ikut mengecil; di layar sempit digulir mendatar.
+    Semua angka geometri (piksel) juga dibaca app.js lewat atribut data-*. -#}
+{% set count = slots|length %}
+{% set left, right_pad, width = 44, 8, 804 %}
+{% set plot_width = width - left - right_pad %}
+{% set step = plot_width / count %}
+{% set bar = step - 2 %}
+{% set avail_top, avail_height = 4, 14 %}
+{% set avail_base = avail_top + avail_height %}
+{% set top, base = 38, 138 %}
+
+<div class="chart">
+  <div class="chart__scroll">
+    <svg
+      class="chart__svg"
+      width="{{ width }}"
+      height="164"
+      role="img"
+      aria-labelledby="chart-title"
+      aria-describedby="chart-desc"
+      data-slots="{{ count }}"
+      data-left="{{ left }}"
+      data-plot-width="{{ plot_width }}"
+    >
+      <desc id="chart-desc">Setiap batang mewakili 10 menit dari 24 jam terakhir. Nilai lengkap ada di tabel di bawah grafik.</desc>
+
+      {#- sumbu & garis bantu (waktu respons) -#}
+      {% for y, label in [(base, "0"), ((top + base) / 2, "%g"|format(scale_max / 2)), (top, "%g"|format(scale_max))] %}
+      <line class="{{ 'chart__axis' if loop.first else 'chart__grid' }}" x1="{{ left }}" x2="{{ width - right_pad }}" y1="{{ y + 0.5 if loop.first else y }}" y2="{{ y + 0.5 if loop.first else y }}"></line>
+      <text class="chart__label" x="{{ left - 8 }}" y="{{ y + 4 }}" text-anchor="end">{{ label }}</text>
+      {% endfor %}
+      <text class="chart__label" x="{{ left - 8 }}" y="{{ top - 22 }}" text-anchor="end">ms</text>
+
+      {#- garis dasar pita bagian-atas -#}
+      <line class="chart__axis" x1="{{ left }}" x2="{{ width - right_pad }}" y1="{{ avail_base + 0.5 }}" y2="{{ avail_base + 0.5 }}"></line>
+
+      {#- satu kelompok per 10 menit; tooltip = atribut data-tip -#}
+      {% for slot in slots %}
+        {% set x = left + loop.index0 * step %}
+        {% if slot.bucket %}
+          {% set ratio = slot.bucket.up / slot.bucket.total %}
+          {% set avail_h = [avail_height * ratio, 2]|max if ratio else 2 %}
+          <g class="chart__slot" data-index="{{ loop.index0 }}" data-tip="{{ slot.tip }}">
+            <rect class="chart__avail{{ " is-down" if slot.bucket.is_down else "" }}" x="{{ x|round(2) }}" y="{{ (avail_base - avail_h)|round(2) }}" width="{{ bar|round(2) }}" height="{{ avail_h|round(2) }}"></rect>
+            {%- if slot.bucket.avg_ms is not none %}
+            {% set bar_h = [100 * slot.bucket.avg_ms / scale_max, 1]|max %}
+            <rect class="chart__bar" x="{{ x|round(2) }}" y="{{ (base - bar_h)|round(2) }}" width="{{ bar|round(2) }}" height="{{ bar_h|round(2) }}"></rect>
+            {%- endif %}
+          </g>
+        {% endif %}
+      {% endfor %}
+
+      {#- label waktu tiap 6 jam (UTC) -#}
+      {% for slot in slots %}
+        {% if loop.index0 % 36 == 0 %}
+          <text class="chart__label" x="{{ (left + loop.index0 * step)|round(2) }}" y="156">{{ slot.start|clock }}</text>
+        {% endif %}
+      {% endfor %}
+      <text class="chart__label" x="{{ width - right_pad }}" y="156" text-anchor="end">sekarang</text>
+
+      <line class="chart__cross" x1="0" x2="0" y1="{{ avail_top }}" y2="{{ base }}" visibility="hidden"></line>
+    </svg>
+  </div>
+  <div class="chart__tip" hidden></div>
+
+  <ul class="legend" aria-label="Arti warna pita atas">
+    <li class="legend__lead">Pita atas, per 10 menit:</li>
+    <li><span class="swatch"></span>semua cek berhasil</li>
+    <li><span class="swatch swatch--critical"></span>ada cek yang gagal (tinggi batang = bagian yang berhasil)</li>
+    <li><span class="swatch swatch--empty"></span>belum ada data</li>
+  </ul>
+  <p class="muted small">Batang bawah menunjukkan waktu respons rata-rata (ms) tiap 10 menit, hanya dari cek yang berhasil. Arahkan kursor ke batang untuk rincian.</p>
+
+  <details class="chart__table">
+    <summary>Data grafik sebagai tabel ({{ count }} baris)</summary>
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col">Mulai (UTC)</th>
+            <th scope="col">Cek berhasil</th>
+            <th scope="col">Rata-rata respons</th>
+            <th scope="col">Maksimum respons</th>
+          </tr>
+        </thead>
+        <tbody>
+          {#- Ringkas (tanpa whitespace antar-tag): 144 baris. -#}
+          {%- for slot in slots -%}
+          {%- if slot.bucket -%}
+          <tr><td class="num">{{ slot.start|clock }}</td><td class="num">{{ slot.bucket.up }} / {{ slot.bucket.total }}</td><td class="num">{% if slot.bucket.avg_ms is not none %}{{ slot.bucket.avg_ms|round|int }} ms{% else %}&ndash;{% endif %}</td><td class="num">{{ slot.bucket.max_ms ~ " ms" if slot.bucket.max_ms is not none else "&ndash;" }}</td></tr>
+          {%- else -%}
+          <tr><td class="num">{{ slot.start|clock }}</td><td class="num muted">&ndash;</td><td class="num muted">&ndash;</td><td class="num muted">&ndash;</td></tr>
+          {%- endif -%}
+          {%- endfor -%}
+        </tbody>
+      </table>
+    </div>
+  </details>
+</div>

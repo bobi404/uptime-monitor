@@ -1,0 +1,78 @@
+{#- Bagian halaman status yang juga dimuat ulang HTMX setiap `refresh_seconds` detik.
+    Atribut hx-* harus tetap ada di elemen ini karena elemen ini sendiri yang ditukar. -#}
+{% import "_macros.html" as macros with context %}
+<section
+  id="status"
+  class="stack"
+  hx-get="/partials/status"
+  hx-trigger="every {{ refresh_seconds }}s"
+  hx-swap="outerHTML"
+>
+  <div>
+    <p class="headline">
+      {%- if not rows -%}
+        Belum ada target yang dipantau.
+      {%- elif summary.down -%}
+        {{ summary.down }} dari {{ rows|length }} target sedang DOWN
+      {%- elif summary.pending == rows|length -%}
+        Belum ada hasil pengecekan terkini
+      {%- elif summary.pending -%}
+        Semua target yang sudah dicek berjalan normal
+      {%- else -%}
+        Semua target berjalan normal
+      {%- endif -%}
+    </p>
+    <p class="muted">Diperbarui {{ now()|clock }} UTC. Halaman diperbarui otomatis tiap {{ refresh_seconds }} detik.</p>
+  </div>
+
+  {% if rows %}
+  <div class="tiles">
+    <div class="tile">
+      <span class="tile__label">Target UP</span>
+      <span class="tile__value">{{ summary.up }}</span>
+    </div>
+    <div class="tile">
+      <span class="tile__label">Target DOWN</span>
+      <span class="tile__value">{{ summary.down }}</span>
+    </div>
+    <div class="tile">
+      <span class="tile__label">Rata-rata uptime 24 jam</span>
+      <span class="tile__value">{{ macros.uptime_text(summary.avg_uptime) }}</span>
+    </div>
+  </div>
+
+  <div class="card table-wrap">
+    <table class="table status-table">
+      <thead>
+        <tr>
+          <th scope="col">Status</th>
+          <th scope="col">Target</th>
+          <th scope="col">Waktu respons terakhir</th>
+          <th scope="col">Uptime 24 jam</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td>{{ macros.status(row.last, row.is_stale) }}</td>
+          <td class="status-table__main">
+            <a class="status-table__name" href="/targets/{{ row.target.id }}">{{ row.target.name }}</a>
+            <span class="status-table__meta">
+              {%- if row.last is none -%}
+                belum ada hasil
+              {%- else -%}
+                dicek {{ row.last.checked_at|ago }}{%- if row.last.error_message %} &middot; {{ row.last.error_message|truncate(80) }}{% endif -%}
+              {%- endif -%}
+            </span>
+          </td>
+          <td class="num">
+            {%- if row.last is none -%}<span class="muted">&ndash;</span>{%- else -%}{{ row.last.response_time_ms }} ms{%- endif -%}
+          </td>
+          <td class="num">{{ macros.uptime_text(row.uptime_percent) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</section>

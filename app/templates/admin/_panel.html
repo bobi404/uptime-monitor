@@ -1,0 +1,69 @@
+{#- Bagian halaman admin. Setiap aksi (tambah, ubah, hapus, batal) mengembalikan bagian ini
+    dan HTMX menggantinya di tempat (hx-target="#panel"). -#}
+{% import "_macros.html" as macros with context %}
+{#- Token CSRF dikirim sebagai header untuk semua request dari panel ini (htmx mewarisinya
+    ke elemen di dalamnya). Untuk request DELETE, htmx memakai parameter URL, bukan body:
+    input tersembunyi akan membuat token ikut ke URL dan tercatat di log. -#}
+<div id="panel" class="stack" hx-headers='{"X-CSRF-Token": "{{ csrf_token }}"}'>
+  {%- if notice %}<p class="notice" role="status">{{ notice }}</p>{%- endif %}
+
+  {% include "admin/_form.html" %}
+
+  <div class="card">
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col">Nama</th>
+            <th scope="col">Status</th>
+            <th scope="col">URL</th>
+            <th scope="col">Interval / timeout</th>
+            <th scope="col">Kode</th>
+            <th scope="col"><span class="sr-only">Aksi</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+          <tr class="{{ "is-paused" if not row.target.is_active else "" }}">
+            <td>{{ row.target.name }}</td>
+            <td>
+              {%- if not row.target.is_active -%}
+                <span class="status"><span class="dot"></span>DIJEDA</span>
+              {%- else -%}
+                {{ macros.status(row.last, row.is_stale) }}
+              {%- endif -%}
+            </td>
+            <td class="url" title="{{ row.target.url }}">{{ row.target.url|truncate(52, True) }}</td>
+            <td class="num">{{ row.target.interval_seconds }} dtk / {{ row.target.timeout_seconds }} dtk</td>
+            <td class="num">{{ row.target.expected_status }}</td>
+            <td>
+              <div class="actions">
+                <button
+                  class="btn"
+                  type="button"
+                  hx-get="/admin/targets/{{ row.target.id }}/edit"
+                  hx-target="#panel"
+                  hx-swap="outerHTML"
+                >Ubah</button>
+                <form
+                  hx-delete="/admin/targets/{{ row.target.id }}"
+                  hx-target="#panel"
+                  hx-swap="outerHTML"
+                  hx-confirm="Hapus target &#34;{{ row.target.name }}&#34;? Riwayat cek dan insiden ikut terhapus."
+                >
+                  <button class="btn btn--danger" type="submit">Hapus</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="6" class="muted">Belum ada target. Tambahkan lewat formulir di atas.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="muted small">{{ rows|length }} dari {{ max_targets }} target dipakai.</p>
+  </div>
+</div>

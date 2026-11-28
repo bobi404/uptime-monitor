@@ -1,0 +1,40 @@
+# Dependensi runtime aplikasi (app + worker).
+# Semua versi dikunci agar build bisa diulang. Python 3.12.
+
+# --- Dependensi langsung ---
+fastapi==0.165.0
+uvicorn==0.54.0
+sqlalchemy[asyncio]==2.1.9
+alembic==1.20.1
+# [binary] membawa libpq bawaan sendiri, jadi image container tidak perlu libpq sistem.
+psycopg[binary]==3.3.9
+httpx==0.29.0
+jinja2==3.1.6
+prometheus-client==0.26.0
+pydantic-settings==2.16.3
+# Diperlukan FastAPI/Starlette untuk membaca form (python-multipart) dan cookie sesi (itsdangerous).
+python-multipart==0.0.34
+itsdangerous==2.2.0
+
+# --- Dependensi transitif (hasil pip freeze) ---
+annotated-doc==0.0.7
+annotated-types==0.8.0
+anyio==4.16.0
+certifi==2026.11.20
+click==8.5.1
+greenlet==3.5.6
+h11==0.16.0
+httpcore==1.0.9
+idna==3.20
+Mako==1.4.3
+MarkupSafe==3.0.4
+opentelemetry-api==1.45.2
+packaging==26.4
+pluggy==1.7.0
+psycopg-binary==3.3.9
+pydantic==2.14.4
+pydantic_core==2.50.5
+python-dotenv==1.2.4
+starlette==1.10.0
+typing_extensions==4.16.0
+typing-inspection==0.4.5

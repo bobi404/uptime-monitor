@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% block title %}Kelola target — {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="stack">
+  <div>
+    <h1>Kelola target</h1>
+    <p class="muted">
+      Worker mengecek setiap target aktif sesuai intervalnya. Alamat internal (localhost, IP privat)
+      {{ "diizinkan" if allow_private else "ditolak" }} oleh konfigurasi.
+    </p>
+  </div>
+  {% include "admin/_panel.html" %}
+</div>
+{% endblock %}

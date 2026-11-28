@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% import "_macros.html" as macros with context %}
+
+{% block content %}
+  {#- .stack memberi jarak vertikal yang sama antar-bagian halaman, seperti di halaman detail.
+      Blok status (yang dimuat ulang HTMX) adalah anak pertama; kartu insiden di bawahnya
+      tidak ikut ditukar saat muat ulang. -#}
+  <div class="stack">
+    {% include "_status.html" %}
+    <section class="card">
+      <h2>Insiden terakhir</h2>
+      {{ macros.incidents_table(incidents, with_name=True) }}
+    </section>
+    <p class="muted">Waktu ditampilkan dalam UTC.</p>
+  </div>
+{% endblock %}

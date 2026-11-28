@@ -1,0 +1,1 @@
+"""Test otomatis Uptime Monitor."""

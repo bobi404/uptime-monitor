@@ -1,0 +1,42 @@
+{% import "_macros.html" as macros with context %}
+{%- if errors.get("_form") %}<p class="notice notice--error" role="alert">{{ errors["_form"] }}</p>{% endif %}
+
+<form
+  class="card form"
+  {% if editing %}hx-put="/admin/targets/{{ editing.id }}"{% else %}hx-post="/admin/targets"{% endif %}
+  hx-target="#panel"
+  hx-swap="outerHTML"
+>
+  <h2>{{ "Ubah target" if editing else "Tambah target" }}</h2>
+
+  {{ macros.field("name", "Nama", "mis. API Utama") }}
+  {{ macros.field("url", "URL", "https://contoh.id/health") }}
+
+  <div class="form__row">
+    {{ macros.field("interval_seconds", "Interval (detik)", "60", "numeric") }}
+    {{ macros.field("timeout_seconds", "Timeout (detik)", "10", "numeric") }}
+    {{ macros.field("expected_status", "Kode status yang diharapkan", "200", "numeric") }}
+  </div>
+
+  <label class="check">
+    <input type="checkbox" name="is_active" {% if values.get("is_active") %}checked{% endif %}>
+    Aktif (diperiksa worker)
+  </label>
+
+  <div class="form__actions">
+    <button class="btn btn--primary" type="submit">Simpan</button>
+    {%- if editing %}
+    <button
+      class="btn"
+      type="button"
+      hx-get="/admin/targets/new"
+      hx-target="#panel"
+      hx-swap="outerHTML"
+    >Batal</button>
+    {%- endif %}
+  </div>
+  <p class="muted small">
+    Redirect tidak diikuti: target dianggap UP bila URL itu sendiri mengembalikan kode status
+    yang diharapkan. Interval minimal {{ min_interval }} detik.
+  </p>
+</form>

@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% import "_macros.html" as macros with context %}
+
+{% block title %}{{ row.target.name }} — {{ site_name }}{% endblock %}
+
+{% block content %}
+<article class="stack">
+  <div>
+    <p><a href="/">&larr; Halaman status</a></p>
+    <h1>{{ row.target.name }}</h1>
+    <p class="status-line">{{ macros.status(row.last, row.is_stale) }}</p>
+    <p class="muted">
+      Diperiksa tiap {{ row.target.interval_seconds }} detik. Waktu ditampilkan dalam UTC.
+    </p>
+  </div>
+
+  <div class="tiles">
+    <div class="tile">
+      <span class="tile__label">Uptime 24 jam terakhir</span>
+      <span class="tile__value">{{ macros.uptime_text(row.uptime_percent) }}</span>
+    </div>
+    <div class="tile">
+      <span class="tile__label">Waktu respons terakhir</span>
+      <span class="tile__value">
+        {%- if row.last is none -%}&ndash;{%- else -%}{{ row.last.response_time_ms }} ms{%- endif -%}
+      </span>
+    </div>
+  </div>
+
+  {%- if row.last and row.last.error_message %}
+  <p class="notice notice--error">Keterangan terakhir: {{ row.last.error_message }}</p>
+  {%- endif %}
+
+  <section class="card">
+    <h2 id="chart-title">24 jam terakhir</h2>
+    {% include "_chart.html" %}
+  </section>
+
+  <section class="card">
+    <h2>Insiden</h2>
+    {{ macros.incidents_table(incidents, with_name=False) }}
+  </section>
+
+  <section class="card">
+    <h2>Riwayat cek terakhir</h2>
+    {%- if checks %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col">Waktu</th>
+            <th scope="col">Status</th>
+            <th scope="col">Kode</th>
+            <th scope="col">Waktu respons</th>
+            <th scope="col">Keterangan</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for check in checks %}
+          <tr>
+            <td class="num">{{ check.checked_at|dt }}</td>
+            <td>{{ macros.status(check) }}</td>
+            <td class="num">{{ check.status_code or "—" }}</td>
+            <td class="num">{{ check.response_time_ms }} ms</td>
+            <td>{{ check.error_message or "" }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {%- else -%}
+    <p class="muted">Belum ada hasil pengecekan.</p>
+    {%- endif %}
+  </section>
+</article>
+{% endblock %}

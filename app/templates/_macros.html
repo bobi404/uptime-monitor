@@ -1,0 +1,67 @@
+{#- Potongan yang dipakai beberapa halaman. -#}
+
+{#- Status selalu ditulis sebagai teks (UP/DOWN); warna titik hanya penguat. -#}
+{%- macro status(last, stale=False) -%}
+  {%- if last is none -%}
+    <span class="status"><span class="dot"></span>BELUM DICEK</span>
+  {%- elif stale -%}
+    <span class="status" title="Hasil cek terakhir sudah melewati jadwalnya; worker mungkin sedang berhenti."><span class="dot"></span>DATA LAMA</span>
+  {%- elif last.is_up -%}
+    <span class="status status--up"><span class="dot"></span>UP</span>
+  {%- else -%}
+    <span class="status status--down"><span class="dot"></span>DOWN</span>
+  {%- endif -%}
+{%- endmacro -%}
+
+{%- macro uptime_text(percent) -%}
+  {%- if percent is none -%}<span class="muted">belum ada data</span>{%- else -%}{{ "%.2f"|format(percent) }}%{%- endif -%}
+{%- endmacro -%}
+
+{#- Field teks formulir. Nilai dan pesan error dibaca dari `values` dan `errors`. -#}
+{%- macro field(name, label, placeholder, inputmode="text") -%}
+  {%- set problem = errors.get(name) -%}
+  <div class="field{{ " has-error" if problem else "" }}">
+    <label for="f-{{ name }}">{{ label }}</label>
+    <input
+      id="f-{{ name }}"
+      name="{{ name }}"
+      type="text"
+      inputmode="{{ inputmode }}"
+      value="{{ values.get(name, "") }}"
+      placeholder="{{ placeholder }}"
+      aria-invalid="{{ "true" if problem else "false" }}"
+      {% if problem %}aria-describedby="e-{{ name }}"{% endif %}
+    >
+    {%- if problem %}<p class="field__error" id="e-{{ name }}">{{ problem }}</p>{% endif -%}
+  </div>
+{%- endmacro -%}
+
+{#- Tabel insiden. `rows` berisi IncidentRow. `with_name`: tampilkan kolom nama target. -#}
+{%- macro incidents_table(rows, with_name) -%}
+  {%- if rows %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          {% if with_name %}<th scope="col">Target</th>{% endif %}
+          <th scope="col">Mulai</th>
+          <th scope="col">Selesai</th>
+          <th scope="col">Durasi</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          {% if with_name %}<td>{{ row.target_name }}</td>{% endif %}
+          <td class="num">{{ row.incident.started_at|dt }}</td>
+          <td class="num">{{ row.incident.resolved_at|dt if row.incident.resolved_at else "masih berlangsung" }}</td>
+          <td class="num">{{ row.duration|duration }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {%- else -%}
+  <p class="muted">Belum ada insiden.</p>
+  {%- endif -%}
+{%- endmacro -%}
