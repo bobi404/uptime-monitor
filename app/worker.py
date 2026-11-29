@@ -228,6 +228,15 @@ async def main() -> None:
         retention_days=settings.retention_days,
     )
 
+    # Pasang penangan sinyal SEBELUM mencatat "Worker dimulai": test (dan `docker stop`)
+    # bisa mengirim SIGTERM begitu log itu muncul. Kalau penanganya belum terpasang,
+    # proses mati mendadak (kode -15) alih-alih berhenti dengan rapi.
+    stop = asyncio.Event()
+    loop = asyncio.get_running_loop()
+    for signal_number in (signal.SIGTERM, signal.SIGINT):
+        with contextlib.suppress(NotImplementedError):
+            loop.add_signal_handler(signal_number, stop.set)
+
     logger.info(
         "Worker dimulai",
         extra={
@@ -238,12 +247,6 @@ async def main() -> None:
             "notifikasi": ", ".join(notifier.channels) or "tidak ada",
         },
     )
-
-    stop = asyncio.Event()
-    loop = asyncio.get_running_loop()
-    for signal_number in (signal.SIGTERM, signal.SIGINT):
-        with contextlib.suppress(NotImplementedError):
-            loop.add_signal_handler(signal_number, stop.set)
 
     try:
         await worker.run(stop)
