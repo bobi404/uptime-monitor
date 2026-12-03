@@ -22,10 +22,7 @@ jobs:
         with:
           fetch-depth: 0      
       - name: Gitleaks
-        run: |
-          docker run --rm -v "$PWD:/repo" \
-            ghcr.io/gitleaks/gitleaks:latest \
-            git /repo --redact --exit-code 1 -v
+        uses: gitleaks/gitleaks-action@v3
             
   test:
     runs-on: ubuntu-latest
